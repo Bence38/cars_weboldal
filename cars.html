@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+  <title>Cars weboldal</title>
+</head>
+
+<body>
+  <div class="container my-4">
+    <h1 class="mb-4">🚗 Cars weboldal</h1>
+
+    <!-- HIBA -->
+    <div id="error" class="alert alert-danger d-none"></div>
+
+    <!-- ÚJ AUTÓ -->
+    <h3>Új autó hozzáadása</h3>
+    <div class="mb-3">
+      <input id="brand" class="form-control mb-2" placeholder="Márka">
+      <input id="model" class="form-control mb-2" placeholder="Modell">
+      <input id="year" type="number" class="form-control mb-2" placeholder="Év">
+      <button class="btn btn-success" onclick="addCar()">Hozzáadás</button>
+    </div>
+
+    <!-- AUTÓK -->
+    <h3>Autók listája</h3>
+    <div id="cars" class="row"></div>
+  </div>
+
+  <script>
+    const API = "https://surveys-5jvt.onrender.com/api/cars/";
+    const carsDiv = document.getElementById("cars");
+    const errorDiv = document.getElementById("error");
+
+    function showError(msg) {
+      errorDiv.textContent = msg;
+      errorDiv.classList.remove("d-none");
+    }
+
+    function hideError() {
+      errorDiv.classList.add("d-none");
+    }
+
+    /* AUTÓK LISTÁZÁSA */
+    function loadCars() {
+      hideError();
+
+      fetch(API)
+        .then(res => {
+          if (!res.ok) throw new Error("Nem sikerült az adatok lekérése");
+          return res.json();
+        })
+        .then(cars => {
+          carsDiv.innerHTML = "";
+
+          cars.forEach((car, index) => {
+            carsDiv.innerHTML += `
+              <div class="col-md-4">
+                <div class="card mb-3">
+                  <div class="card-body">
+                    <h5>${car.brand} ${car.model}</h5>
+                    <p>Év: ${car.year}</p>
+
+                    <button class="btn btn-primary btn-sm"
+                      onclick="viewCar(${car.id})">
+                      Megtekintés
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                      ${index < 4 ? "disabled" : ""}
+                      onclick="deleteCar(${car.id})">
+                      Törlés
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+        })
+        .catch(err => showError(err.message));
+    }
+
+    /* AUTÓ MEGTEKINTÉSE */
+    function viewCar(id) {
+      fetch(API + id)
+        .then(res => res.json())
+        .then(car => {
+          alert(
+            "ID: " + car.id +
+            "\nMárka: " + car.brand +
+            "\nModell: " + car.model +
+            "\nÉv: " + car.year
+          );
+        });
+    }
+
+    /* ÚJ AUTÓ */
+    function addCar() {
+      if (!brand.value || !model.value || !year.value) {
+        showError("Minden mezőt ki kell tölteni!");
+        return;
+      }
+
+      fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          brand: brand.value,
+          model: model.value,
+          year: Number(year.value)
+        })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("Sikertelen mentés");
+        return res.json();
+      })
+      .then(() => {
+        brand.value = "";
+        model.value = "";
+        year.value = "";
+        loadCars();
+      })
+      .catch(err => showError(err.message));
+    }
+
+    /* AUTÓ TÖRLÉSE */
+    function deleteCar(id) {
+      if (!confirm("Biztosan törlöd az autót?")) return;
+
+      fetch(API + id, { method: "DELETE" })
+        .then(() => loadCars());
+    }
+
+    loadCars();
+  </script>
+</body>
+</html>
